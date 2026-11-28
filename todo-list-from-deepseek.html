@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List with Edit Button</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center py-8">
+    <div class="w-full max-w-md bg-white rounded-lg shadow-lg p-6">
+        <h1 class="text-2xl font-bold text-center mb-6 text-gray-800">Todo List</h1>
+        
+        <form id="todoForm" class="mb-6 flex gap-3">
+            <input 
+                type="text" 
+                id="todoInput" 
+                class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Enter a new todo..."
+            >
+            <button 
+                type="submit" 
+                class="px-5 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            >
+                Add Todo
+            </button>
+        </form>
+        
+        <ul id="todoList" class="space-y-4">
+            <!-- Todo items will be dynamically added here -->
+        </ul>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('todoForm');
+            const input = document.getElementById('todoInput');
+            const todoList = document.getElementById('todoList');
+            
+            let todos = JSON.parse(localStorage.getItem('todos')) || [];
+            
+            // Render todos on page load
+            renderTodos();
+            
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const text = input.value.trim();
+                
+                if (text) {
+                    const newTodo = {
+                        id: Date.now(),
+                        text: text,
+                        completed: false
+                    };
+                    
+                    todos.push(newTodo);
+                    saveTodos();
+                    renderTodos();
+                    input.value = '';
+                }
+            });
+            
+            function renderTodos() {
+                todoList.innerHTML = '';
+                
+                todos.forEach(todo => {
+                    const li = document.createElement('li');
+                    li.className = `flex items-center justify-between px-4 py-3 border border-gray-200 rounded-lg ${todo.completed ? 'bg-gray-50' : ''}`;
+                    li.innerHTML = `
+                        <div class="flex items-center gap-3 flex-1">
+                            <input 
+                                type="checkbox" 
+                                ${todo.completed ? 'checked' : ''}
+                                class="h-4 w-4 text-blue-500"
+                                onchange="toggleComplete(${todo.id})"
+                            >
+                            <span class="${todo.completed ? 'line-through text-gray-500' : ''}">${todo.text}</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button 
+                                onclick="editTodo(${todo.id})"
+                                class="px-3 py-1 bg-yellow-500 text-white text-sm rounded-lg hover:bg-yellow-600 transition-colors"
+                            >
+                                Edit
+                            </button>
+                            <button 
+                                onclick="deleteTodo(${todo.id})"
+                                class="px-3 py-1 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 transition-colors"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    `;
+                    todoList.appendChild(li);
+                });
+            }
+            
+            function toggleComplete(id) {
+                todos = todos.map(todo => 
+                    todo.id === id ? {...todo, completed: !todo.completed} : todo
+                );
+                saveTodos();
+                renderTodos();
+            }
+            
+            function editTodo(id) {
+                const todo = todos.find(t => t.id === id);
+                if (!todo) return;
+                
+                const newText = prompt('Edit your todo:', todo.text);
+                if (newText !== null && newText.trim() !== '') {
+                    todos = todos.map(todo => 
+                        todo.id === id ? {...todo, text: newText.trim()} : todo
+                    );
+                    saveTodos();
+                    renderTodos();
+                }
+            }
+            
+            function deleteTodo(id) {
+                if (confirm('Are you sure you want to delete this todo?')) {
+                    todos = todos.filter(todo => todo.id !== id);
+                    saveTodos();
+                    renderTodos();
+                }
+            }
+            
+            function saveTodos() {
+                localStorage.setItem('todos', JSON.stringify(todos));
+            }
+        });
+    </script>
+</body>
+</html>

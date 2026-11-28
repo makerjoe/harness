@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo List</title>
+  <style>
+    :root { --bg:#0f1115; --surface:#161a20; --text:#e9ecf0; --muted:#8a919e; --accent:#5b8aff; --danger:#ff6b6b; --success:#4fd18c; --border:#262b33; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 2rem; width: 100%; max-width: 520px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); }
+    h1 { font-size: 1.6rem; margin-bottom: 0.25rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem; }
+    .input-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    input[type="text"] { flex: 1; padding: 0.65rem 0.9rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem; outline: none; transition: border-color .15s; }
+    input[type="text"]:focus { border-color: var(--accent); }
+    button { padding: 0.65rem 1rem; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; font-size: 0.95rem; transition: opacity .15s; }
+    button:hover { opacity: 0.92; }
+    ul { list-style: none; }
+    li { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.35rem; border-bottom: 1px solid var(--border); }
+    li:last-child { border-bottom: none; }
+    label { display: flex; align-items: center; gap: 0.6rem; flex: 1; cursor: pointer; user-select: none; }
+    input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+    .done label { text-decoration: line-through; color: var(--muted); }
+    .delete { background: transparent; color: var(--danger); padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; opacity: 0.7; }
+    .delete:hover { opacity: 1; background: rgba(255,107,107,0.1); }
+    .empty { color: var(--muted); text-align: center; padding: 1rem 0; font-size: 0.9rem; }
+    .stats { display: flex; justify-content: space-between; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="card" aria-label="Todo list">
+    <h1>Todo List</h1>
+    <p class="subtitle">Keep track of your tasks efficiently.</p>
+    <form class="input-row" id="form" onsubmit="return addTodo(event)">
+      <input id="newTask" type="text" placeholder="Add a new task..." autocomplete="off" aria-label="New task" />
+      <button type="submit">Add</button>
+    </form>
+    <ul id="list" aria-label="Tasks"></ul>
+    <div class="stats" aria-live="polite" id="stats"></div>
+  </main>
+
+  <script>
+    const list = document.getElementById('list');
+    const stats = document.getElementById('stats');
+    let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+
+    function save() { localStorage.setItem('todos', JSON.stringify(todos)); render(); }
+
+    function render() {
+      list.innerHTML = '';
+      if (!todos.length) { list.innerHTML = '<li class="empty">No tasks yet. Add one above!</li>'; }
+      else {
+        todos.forEach((t, i) => {
+          const li = document.createElement('li');
+          if (t.done) li.classList.add('done');
+          li.innerHTML = `
+            <label>
+              <input type="checkbox" ${t.done ? 'checked' : ''} onclick="toggle(${i})" aria-label="${t.text}">
+              <span>${escapeHtml(t.text)}</span>
+            </label>
+            <button class="delete" onclick="remove(${i})" aria-label="Delete ${t.text}">×</button>
+          `;
+          list.appendChild(li);
+        });
+      }
+      const done = todos.filter(t => t.done).length;
+      stats.textContent = `${done} of ${todos.length} completed`;
+    }
+
+    function addTodo(e) {
+      e.preventDefault();
+      const input = document.getElementById('newTask');
+      const text = input.value.trim();
+      if (!text) return false;
+      todos.push({ text, done: false });
+      input.value = '';
+      save();
+      return false;
+    }
+
+    function toggle(i) { todos[i].done = !todos[i].done; save(); }
+    function remove(i) { todos.splice(i, 1); save(); }
+
+    function escapeHtml(s) {
+      const div = document.createElement('div'); div.textContent = s; return div.innerHTML;
+    }
+
+    render();
+  </script>
+</body>
+</html>
